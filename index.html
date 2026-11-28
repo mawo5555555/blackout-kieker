@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blackout-Kieker v0.3.0</title>
+<!-- Content-Security-Policy (Prüfung #20): nur eigene Dateien, die genutzten Datenquellen, Home Assistant (Heimnetz + Tailscale) und OSM-Kacheln.
+     Andere HA-Adressen müssen hier ergänzt werden. 'unsafe-inline' nur für style-Attribute (Diagramme, Leaflet). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; connect-src 'self' https://mawo5555555.github.io https://www.smard.de https://api.open-meteo.com https://services.swpc.noaa.gov https://www.dwd.de http://192.168.1.50 ws://192.168.1.50 http://192.168.1.50:8123 ws://192.168.1.50:8123 https://homeassistant-1.tail600aa1.ts.net wss://homeassistant-1.tail600aa1.ts.net; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta name="description" content="Netzfrequenz, Versorgung, Dunkelflaute, Gas und Warnungen für Oberhavel, Brandenburg und Deutschland – Ist-Werte mit offener Ampel, keine Wahrscheinlichkeiten.">
+<meta name="theme-color" content="#07090c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blackout-Kieker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="kopf">
+  <div class="welle" aria-hidden="true"><svg viewBox="0 0 800 24" preserveAspectRatio="none"><path d="M0 12 Q12.5 2 25 12 Q37.5 22 50 12 Q62.5 2 75 12 Q87.5 22 100 12 Q112.5 2 125 12 Q137.5 22 150 12 Q162.5 2 175 12 Q187.5 22 200 12 Q212.5 2 225 12 Q237.5 22 250 12 Q262.5 2 275 12 Q287.5 22 300 12 Q312.5 2 325 12 Q337.5 22 350 12 Q362.5 2 375 12 Q387.5 22 400 12 Q412.5 2 425 12 Q437.5 22 450 12 Q462.5 2 475 12 Q487.5 22 500 12 Q512.5 2 525 12 Q537.5 22 550 12 Q562.5 2 575 12 Q587.5 22 600 12 Q612.5 2 625 12 Q637.5 22 650 12 Q662.5 2 675 12 Q687.5 22 700 12 Q712.5 2 725 12 Q737.5 22 750 12 Q762.5 2 775 12 Q787.5 22 800 12"/><path d="M0 12 Q25 6 50 12 Q75 18 100 12 Q125 6 150 12 Q175 18 200 12 Q225 6 250 12 Q275 18 300 12 Q325 6 350 12 Q375 18 400 12 Q425 6 450 12 Q475 18 500 12 Q525 6 550 12 Q575 18 600 12 Q625 6 650 12 Q675 18 700 12 Q725 6 750 12 Q775 18 800 12"/></svg></div>
+  <div class="kopf-zeile">
+    <h1>Blackout-Kieker <span class="version" id="version">v–</span></h1>
+    <button class="ha-status" id="ha-status" title="Home Assistant"><i></i><span>HA</span></button>
+    <button class="knopf klein" id="neu" title="Daten neu laden" aria-label="Daten neu laden"><span>↻</span></button>
+  </div>
+  <div class="ebenen" role="group" aria-label="Ebene">
+    <button data-ebene="ohv" aria-pressed="false">Oberhavel</button>
+    <button data-ebene="bb" aria-pressed="false">Brandenburg</button>
+    <button data-ebene="de" aria-pressed="false">Deutschland</button>
+  </div>
+  <div class="demo-band" id="demo-band" hidden>DEMO – Home-Assistant-Werte sind Beispielwerte, keine Messungen</div>
+</header>
+
+<main id="inhalt">
+  <div class="hinweis" id="neu-version" hidden>Neue Version geladen – <a href="./">neu laden</a></div>
+  <section class="seite" id="s-lage"></section>
+  <section class="seite" id="s-netz" hidden></section>
+  <section class="seite" id="s-prognose" hidden></section>
+  <section class="seite" id="s-gas" hidden></section>
+  <section class="seite" id="s-karte" hidden><div class="karte-box" id="karte"></div><div id="karte-liste"></div></section>
+  <section class="seite" id="s-mehr" hidden></section>
+  <noscript><p>Diese App braucht JavaScript.</p></noscript>
+</main>
+
+<nav class="leiste" aria-label="Bereiche">
+  <a href="#lage" data-s="lage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.4"/><path d="M4 19h16"/></svg>Lage</a>
+  <a href="#netz" data-s="netz"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.5-7 5-7 7.5 0s5 7 7.5 0 3.5-5 5-3"/></svg>Netz</a>
+  <a href="#prognose" data-s="prognose"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/><path d="M9 21l1-2M13 21l1-2"/></svg>Prognose</a>
+  <a href="#gas" data-s="gas"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 .8 1.5 1.5 2 2.5 2.2C11 8 11 5.5 12 3z"/></svg>Gas</a>
+  <a href="#karte" data-s="karte"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>Karte</a>
+  <a href="#mehr" data-s="mehr"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>Mehr</a>
+</nav>
+
+<script src="vendor/leaflet-1.9.4/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

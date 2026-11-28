@@ -1,0 +1,1 @@
+{"quellen":{"frequenz":{"ok":true,"dauer_s":3.8},"strommix":{"ok":true,"dauer_s":3.2},"cbpf":{"ok":true,"dauer_s":3.5},"signal":{"ok":true,"dauer_s":3.2},"prognose":{"ok":true,"dauer_s":24.9},"installiert":{"ok":true,"dauer_s":5.2}},"skript":"scripts/fetch.py","stand":"2026-11-28T22:36:26Z"}

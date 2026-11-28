@@ -1,0 +1,17 @@
+{
+  "name": "Blackout-Kieker",
+  "version": "0.3.0",
+  "short_name": "Blackout-Kieker",
+  "description": "Netzfrequenz, Versorgung, Dunkelflaute, Gas und Warnungen – Ist-Werte mit offener Ampel. v0.3.0",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07090c",
+  "theme_color": "#07090c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
