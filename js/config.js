@@ -1,10 +1,11 @@
 /* Blackout-Kieker · Konfiguration: Version, Adressen, Schwellen (mit Belegstand), Orte, Ereignisse.
  * Belegstand: 'norm' = Norm/Quelle belegt · 'eigen' = eigene Schwelle · 'unbest' = unbestätigt */
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 /* App-eigener Präfix für den Gerätespeicher (Prüfung #20) */
 export const SPEICHER = 'blackout-kieker.';
 
 export const AENDERUNGEN = [
+  { v: '0.5.0', datum: '29.11.2026', text: 'Netzfrequenz fast live: Home Assistant holt die Energy-Charts-Referenz jede Minute (REST-Sensor), die App nutzt sie bevorzugt (ca. 1–2 min Verzug statt bis zu 1 h). Abgleich mit den eigenen Wechselrichtern damit dauerhaft möglich. Fällt HA aus, gilt wie bisher der stündliche Daten-Roboter.' },
   { v: '0.4.0', datum: '29.11.2026', text: 'Neues, einfacheres Design: blauer Himmel, Startseite mit den wichtigsten Kacheln auf einen Blick (Gesamtampel, Frequenz, Zuhause, Preis, Dunkelflaute, Gas, Ausland, Weltraumwetter, Unwetter, Vorsorge). Details eine Ebene tiefer (Kachel antippen). Kurzfazit, Ereignisse und Karte unter Mehr → Region. Leiste mit 5 Bereichen.' },
   { v: '0.3.0', datum: '28.11.2026', text: 'Prüfbefunde umgesetzt: Altersprüfung für alle Indikatoren, Gesamtampel „unvollständig“, DWD nur gültige Warnungen (künftige als „angekündigt“), Gas als eigene Ampel (treibt Gesamt höchstens bis Gelb, Texte und Vorgaben korrigiert), Frequenz-Ampel nur bei anhaltender Abweichung (Spitzen getrennt), Abgleich nur mit Referenz < 15 min, EASun-Median über 60 s, „veraltet“ nach last_updated, Dunkelflaute-Last auf Ist-Last skaliert, Flüsse mit Alter, CSP, eigener Speicher-Präfix, Hinweis Nicht-Admin-Benutzer, iPhone-Anmeldung mit Token-Notweg.' },
   { v: '0.2.0', datum: '28.11.2026', text: 'Design an Maggie-App angepasst; Karte und Frequenzskala korrigiert; Animationen.' },
@@ -24,6 +25,9 @@ export const HA_FREQ = [
   { id: 'sensor.pv_hohenn_q2721099261456_pv_hohenn_grid_frequency', name: 'Hohen Neuendorf', art: 'Cloud, nachts still', stellen: 3 },
   { id: 'sensor.maggie1_q0045290482504_maggie1_grid_frequency', name: 'Maggie', art: 'Cloud', stellen: 3 },
 ];
+/* Referenz-Frequenz über Home Assistant (REST-Sensor, jede Minute; Vorlage HA-REFERENZ-SENSOR.yaml) */
+export const HA_REF = { mittel: 'sensor.netzfrequenz_referenz', min: 'sensor.netzfrequenz_referenz_min', max: 'sensor.netzfrequenz_referenz_max', zeit: 'sensor.netzfrequenz_referenz_zeit' };
+export const HA_IDS = [...HA_FREQ.map((f) => f.id), ...Object.values(HA_REF)];
 export const VERALTET_MIN = 30; // seit 30 min keine Meldung (last_updated) = veraltet (grau)
 
 export const URL = {

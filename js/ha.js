@@ -2,7 +2,7 @@
  * WebSocket lokal (ws://192.168.1.50) → Fernzugriff (wss über Tailscale), Anmeldung per HA-OAuth
  * (/auth/authorize + /auth/token mit refresh), Long-Lived-Token als Notweg, subscribe_entities,
  * Verlauf per history/history_during_period. Demo-Modus mit Beispielwerten (?demo). */
-import { HA, HA_FREQ, SPEICHER } from './config.js';
+import { HA, HA_FREQ, HA_IDS, HA_REF, SPEICHER } from './config.js';
 import { log, $, esc } from './util.js';
 
 /* Zugang unter app-eigenem Präfix (Prüfung #20); alter Schlüssel 'blackout.ha' wird einmalig übernommen und gelöscht. */
@@ -126,7 +126,7 @@ function empfangen(m) {
     log('info', 'HA angemeldet ' + (m.ha_version || '') + (ha.art === 'fern' ? ' · Fernzugriff' : ' · lokal'));
     status('ok', ha.art === 'fern' ? 'verbunden · fern' : 'verbunden');
     aboId = msgId; const sock = ws;
-    senden({ type: 'subscribe_entities', entity_ids: HA_FREQ.map((f) => f.id) }, 0).catch((e) => { if (ws !== sock) return; log('fehler', 'HA-Abo: ' + e.message); });
+    senden({ type: 'subscribe_entities', entity_ids: HA_IDS }, 0).catch((e) => { if (ws !== sock) return; log('fehler', 'HA-Abo: ' + e.message); });
     letztePong = Date.now();
     pingTimer = setInterval(() => { if (Date.now() - letztePong > 60000) { log('warn', 'HA: keine Antwort, neu verbinden'); verbinden(); return; } senden({ type: 'ping' }, 10000).then(() => { letztePong = Date.now(); }).catch(() => { }); }, 25000);
     beiAenderung('verbunden');
@@ -158,7 +158,7 @@ function paket(ev) {
 
 /* Verlauf der letzten Stunden: { entity_id: [[ms, wert], …] } */
 export async function historie(stunden = 24) {
-  const ids = HA_FREQ.map((f) => f.id);
+  const ids = HA_IDS;
   if (ha.demo) return demoHistorie(ids, stunden);
   const start = new Date(Date.now() - stunden * 3600e3).toISOString();
   const res = await senden({ type: 'history/history_during_period', start_time: start, end_time: new Date().toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false }, 60000);
@@ -176,7 +176,7 @@ function demoHistorie(ids, stunden) {
 }
 export function demoStarten() {
   ha.demo = true; trennen(); log('info', 'Demo-Modus: Home-Assistant-Werte sind Beispielwerte');
-  const fuelle = () => { const t = Date.now(); HA_FREQ.forEach((f, i) => { const alt = i === 3 ? t - 50 * 60e3 : t; if (i === 3 && zustand[f.id]) return; merke(f.id, String(demoWert(i, t)), alt); }); beiAenderung('werte'); };
+  const fuelle = () => { const t = Date.now(); HA_FREQ.forEach((f, i) => { const alt = i === 3 ? t - 50 * 60e3 : t; if (i === 3 && zustand[f.id]) return; merke(f.id, String(demoWert(i, t)), alt); }); const m = demoWert(5, t); merke(HA_REF.mittel, String(m), t); merke(HA_REF.min, String(+(m - 0.011).toFixed(4)), t); merke(HA_REF.max, String(+(m + 0.012).toFixed(4)), t); merke(HA_REF.zeit, new Date(t - 75e3).toISOString(), t); beiAenderung('werte'); };
   fuelle(); setInterval(fuelle, 10000);
   status('demo', 'Demo – Beispielwerte');
 }

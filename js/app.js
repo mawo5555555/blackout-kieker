@@ -1,5 +1,5 @@
 /* Blackout-Kieker · Oberfläche. Zeigt Ist-Werte und Indikatoren mit offener Ampel – keine Wahrscheinlichkeiten. */
-import { VERSION, AENDERUNGEN, HA_FREQ, VERALTET_MIN, SCHWELLEN, EBENEN, EREIGNISSE, ART_SYMBOL, CHECKLISTE, SMARD, ORTE_WETTER } from './config.js';
+import { VERSION, AENDERUNGEN, HA_FREQ, HA_REF, VERALTET_MIN, SCHWELLEN, EBENEN, EREIGNISSE, ART_SYMBOL, CHECKLISTE, SMARD, ORTE_WETTER } from './config.js';
 import { $, esc, log, logEintraege, logLeeren, aufLog, versuch, zahl, gw, zeit, alter, mittel, STUFEN, badge, belegMarke, keineDaten, linie, balken, heatmap, holeJSON } from './util.js';
 import { MAX_ALTER, istAlt, stufeAus, freqAuswertung, haAuswertung, glaetteVerlauf, preisJetzt, dwdAuswertung, kpAuswertung, gesamtAmpel } from './logik.js';
 import { ev, lokal, smardStunden, wochenMatrix, wetterOrte, dunkelflaute, kpIndex, dwdWarnungen, warnungenFuer } from './daten.js';
@@ -39,7 +39,22 @@ let zTimer; function planeZeichnen() { clearTimeout(zTimer); zTimer = setTimeout
 
 /* ---------------- Indikatoren ---------------- */
 /* Frequenz-Referenz: Energy-Charts (1-min-Mittel) bevorzugt, sonst Energieversorgung-App (ein Einzelwert). */
+/* Referenz über Home Assistant (REST-Sensor, jede Minute): bevorzugt, wenn frisch (≤ 10 min seit letzter Abfrage). */
+function freqRefHA() {
+  if (!(ha.status === 'ok' || ha.demo)) return null;
+  const z = zustand[HA_REF.mittel]; if (!z) return null;
+  const hz = parseFloat(z.state); if (!isFinite(hz) || Date.now() - z.lu > 10 * 60e3) return null;
+  const roh = [...(haHist?.[HA_REF.mittel] || []), ...(verlaufLive[HA_REF.mittel] || [])].sort((a, b) => a[0] - b[0]);
+  const minuten = []; for (const [ms, v] of roh) { const t = Math.round(ms / 1000); if (!minuten.length || t - minuten[minuten.length - 1][0] >= 30) minuten.push([t, v, v, v]); }
+  if (!minuten.length) minuten.push([Math.round(z.lu / 1000), hz, hz, hz]);
+  const l = minuten[minuten.length - 1]; const mn = parseFloat(zustand[HA_REF.min]?.state), mx = parseFloat(zustand[HA_REF.max]?.state);
+  if (isFinite(mn)) l[2] = mn; if (isFinite(mx)) l[3] = mx;
+  const a = freqAuswertung(minuten, { unix: l[0], hz });
+  const mt = Date.parse(zustand[HA_REF.zeit]?.state);
+  return a && { ...a, live: true, messzeit: isFinite(mt) ? mt : null, quelle: 'Energy-Charts (DE-Freiburg) über Home Assistant, jede Minute' + (isFinite(mt) ? `, Messwert ${zeit(mt, false)}` : '') + (ha.demo ? ' (Demo)' : '') };
+}
 function freqRef() {
+  const h = freqRefHA(); if (h) return h;
   const f = ok('freq');
   if (f?.letzter) { const a = freqAuswertung(f.minuten, f.letzter); if (a) return { ...a, quelle: 'Energy-Charts (Fraunhofer ISE), DE-Freiburg' }; }
   const e = ok('evFreq');
@@ -253,6 +268,7 @@ function seiteNetz() {
   // Verlauf heute
   const reihen = [];
   if (f?.minuten?.length) { reihen.push({ flaeche: f.minuten.map((m) => [m[0], m[2], m[3]]), klasse: 'flaeche1', name: 'Referenz Min/Max (1 s)' }); reihen.push({ punkte: f.minuten.map((m) => [m[0], m[1]]), klasse: 'reihe1', name: 'Referenz 1-min-Mittel' }); }
+  if (haHist?.[HA_REF.mittel]?.length) reihen.push({ punkte: haHist[HA_REF.mittel].map((x) => [x[0] / 1000, x[1]]), klasse: 'reihe5', name: 'Referenz über HA (1-min-Mittel)' + (ha.demo ? ' (Demo)' : '') });
   if (haHist) HA_FREQ.forEach((h, i) => { let p = (haHist[h.id] || []); if (h.glaettenSek) p = glaetteVerlauf(p, h.glaettenSek * 1000, 60e3); if (p.length) reihen.push({ punkte: p.map((x) => [x[0] / 1000, x[1]]), klasse: 'reihe' + (i + 2), name: h.name + (h.glaettenSek ? ` (Median ${h.glaettenSek} s)` : '') + (ha.demo ? ' (Demo)' : '') }); });
   const alleY = reihen.flatMap((x) => x.punkte ? x.punkte.map((p) => p[1]) : x.flaeche.flatMap((p) => [p[1], p[2]])).filter((v) => v != null);
   const yMin = Math.min(49.85, ...alleY), yMax = Math.max(50.15, ...alleY);
@@ -264,9 +280,9 @@ function seiteNetz() {
 
   const ind = indikatoren().find((x) => x.key === 'freq');
   return `<h2>Netzfrequenz</h2>
-  ${kachel('Referenz und eigene Messung', `${r ? `<div class="gross">${zahl(r.hz, 3)} <span class="einheit">Hz</span></div><div class="klein"><b>Stand ${zeit(r.t, false)}, kein Live-Wert</b> · Δ ${zahl((r.hz - 50) * 1000, 0)} mHz · ${esc(r.quelle)}${r.alt ? ' · <b>veraltet</b>' : ''}</div>${r.maxMittel != null ? `<div class="klein">15 min vor Stand: größte Abweichung 1-min-Mittel ${zahl(r.maxMittel, 0)} mHz · größte 1-s-Spitze ${zahl(r.spitze, 0)} mHz${r.spitzeEinzeln ? ' (einzelne Spitze, zählt nicht für die Ampel)' : ''}</div>` : ''}${refAlterZeile}` : keineDaten('Referenz: ' + grund('freq') + ' / ' + grund('evFreq'))}
+  ${kachel('Referenz und eigene Messung', `${r ? `<div class="gross">${zahl(r.hz, 3)} <span class="einheit">Hz</span></div><div class="klein"><b>Stand ${zeit(r.t, false)}${r.live ? ', fast live (ca. 1–2 min Verzug)' : ', kein Live-Wert'}</b> · Δ ${zahl((r.hz - 50) * 1000, 0)} mHz · ${esc(r.quelle)}${r.alt ? ' · <b>veraltet</b>' : ''}</div>${r.maxMittel != null ? `<div class="klein">15 min vor Stand: größte Abweichung 1-min-Mittel ${zahl(r.maxMittel, 0)} mHz · größte 1-s-Spitze ${zahl(r.spitze, 0)} mHz${r.spitzeEinzeln ? ' (einzelne Spitze, zählt nicht für die Ampel)' : ''}</div>` : ''}${refAlterZeile}` : keineDaten('Referenz: ' + grund('freq') + ' / ' + grund('evFreq'))}
     ${frequenzBand(r && !r.alt ? r : null, haW)}${warn}
-    <p class="klein">Die Referenz kommt über den Daten-Roboter (stündlich) mit Verzug. Warnsignal nur, wenn mehrere eigene Standorte UND die höchstens 15 min alte Referenz anhaltend abweichen. Rot/Gelb erst, wenn ≥ 2 Minuten-Mittel in Folge die Schwelle erreichen.</p>`, badge(ind.stufe, ind.badgeText))}
+    <p class="klein">Die Referenz kommt bevorzugt über Home Assistant (jede Minute), sonst über den Daten-Roboter (stündlich). Warnsignal nur, wenn mehrere eigene Standorte UND die höchstens 15 min alte Referenz anhaltend abweichen. Rot/Gelb erst, wenn ≥ 2 Minuten-Mittel in Folge die Schwelle erreichen.</p>`, badge(ind.stufe, ind.badgeText))}
   ${kachel('Eigene Wechselrichter (Home Assistant)', haKachel, badge(ha.demo ? 'info' : ha.status === 'ok' ? 'gruen' : 'grau', ha.demo ? 'Demo' : ha.text))}
   ${kachel('Verlauf 24 h', verlauf + (haHistGrund ? `<div class="klein">HA-Verlauf: ${esc(haHistGrund)}</div>` : '') + (f ? standText(f.stand, 'Referenz ' + f.quelle) : ''))}
   ${kachel('Tageswerte Referenz (seit 00:00 UTC)', tagKachel)}
@@ -506,7 +522,7 @@ async function haVerlaufLaden(erzwingen) {
 }
 
 /* ---------------- Start ---------------- */
-haStart((art) => { if (art === 'verbunden' && seite === 'netz') haVerlaufLaden(true); if (art === 'status' || seite === 'netz' || seite === 'lage') planeZeichnen(); });
+haStart((art) => { if (art === 'verbunden') haVerlaufLaden(true); if (art === 'status' || seite === 'netz' || seite === 'lage') planeZeichnen(); });
 if (ha.demo) haVerlaufLaden(true);
 route();
 laden();
