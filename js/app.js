@@ -139,20 +139,88 @@ const kachel = (titel, inhalt, extra = '') => `<div class="kachel"><h3>${titel}$
 const sicher = (name, fn) => { try { return fn(); } catch (e) { log('fehler', `Anzeige ${name}: ${e.message}`); return kachel(esc(name), keineDaten('Anzeigefehler: ' + e.message)); } };
 const standText = (iso, quelle) => `<div class="stand">Stand ${iso ? zeit(typeof iso === 'number' ? iso : Date.parse(iso)) : '–'}${quelle ? ' · ' + esc(quelle) : ''}</div>`;
 
+/* Startseite: das Wichtigste auf einen Blick (Kacheln), Details eine Ebene tiefer. */
+const IKON = {
+  freq: '<path d="M2 12c2.5-7 5-7 7.5 0s5 7 7.5 0 3.5-5 5-3"/>',
+  haus: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
+  preis: '<path d="M17 6.5A7 7 0 1 0 17 17.5"/><path d="M4 10h9M4 14h9"/>',
+  dunkel: '<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/>',
+  gas: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 .8 1.5 1.5 2 2.5 2.2C11 8 11 5.5 12 3z"/>',
+  ausland: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  kp: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  dwd: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  vorsorge: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
+};
+const ikon = (k) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IKON[k]}</svg>`;
+const PFEIL = '<svg class="pfeil" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>';
+let fliesenNr = 0, warumOffen = false;
+document.addEventListener('toggle', (e) => { if (e.target.classList?.contains('warum-box')) warumOffen = e.target.open; }, true);
+function fliese({ ziel, unterZiel, ikonK, titel, wert, einheit = '', unter = '', stufe = 'grau', extra = '', breit = false }) {
+  const i = fliesenNr++;
+  return `<a class="fliese ${stufe}${breit ? ' breit' : ''}" href="#${ziel}"${unterZiel ? ` data-unter="${unterZiel}"` : ''} style="--i:${i}">
+    <div class="lbl">${ikon(ikonK)}${esc(titel)}<span class="punkt" role="img" aria-label="${esc(STUFEN[stufe]?.text || '')}"></span></div>
+    <div class="wert">${wert}${einheit ? `<small>${einheit}</small>` : ''}</div>${extra}<div class="unter">${unter}</div>${PFEIL}</a>`;
+}
+
 function seiteLage() {
-  const ind = indikatoren(); const G = gesamtAmpel(ind); const gesamt = G.stufe;
-  const gasGedeckelt = ind.find((x) => x.key === 'gas' && STUFEN[x.stufe].rang > STUFEN.gelb.rang);
-  const nurGas = gesamt === 'gelb' && ind.filter((x) => !x.nurInfo && x.stufe === 'gelb' || x.stufe === 'rot').every((x) => x.key === 'gas');
-  const E = EBENEN[ebene]; const sort = [...ind].sort((a, b) => (!!a.nurInfo - !!b.nurInfo) || STUFEN[b.stufe].rang - STUFEN[a.stufe].rang);
-  const ereig = EREIGNISSE.filter(sichtbar);
-  return `<h2>Lage jetzt · ${esc(E.name)}</h2>
-  ${kachel('Gesamtampel', `<div class="gesamt"><div class="kreis ${gesamt}" aria-hidden="true">${STUFEN[gesamt].sym}</div><div><div class="gt">${esc(G.text || STUFEN[gesamt].text)}</div><div class="klein">${G.unvollstaendig ? `Weniger als die Hälfte der Anzeigen hat aktuelle Daten – keine Gesamtaussage.${G.hoechste && G.hoechste !== 'gruen' ? ` Höchste Stufe der aktuellen: ${esc(STUFEN[G.hoechste].text)}.` : ''}` : `= höchste Stufe der ${G.k} aktuellen Anzeigen (von ${G.n}); graue zählen nicht.`} Ist-Werte und Vorschau-Indikatoren, keine Wahrscheinlichkeit. Auch Rot heißt nicht, dass ein Ausfall bevorsteht.${gasGedeckelt ? ' Gas zählt hier höchstens als Gelb.' : ''}${nurGas && !G.unvollstaendig ? ' <b>Gelb kommt nur vom Gasspeicher</b> (Hintergrund, kein direkter Stromwert).' : ''}</div></div></div>
-    <ul class="warum">${sort.map((x) => `<li>${badge(x.stufe, x.badgeText)}<div><b>${esc(x.name)}</b><br><small>${esc(x.text)}</small>${ERKL[x.key] ? `<br><small class="klein">${esc(ERKL[x.key])}</small>` : ''}</div></li>`).join('')}</ul>
-    <p class="klein">Schwellen und Belegstand: <a href="#mehr" data-unter="schwellen">Mehr → Schwellen</a></p>`)}
-  <div class="hinweis warn"><b>Wichtig:</b> Anschläge (wie Tesla 2024, Berlin 2025/2026) sind nicht vorhersagbar. Keine Anzeige hier kann sie ankündigen. Die Ampel zeigt nur Netz-, Markt- und Wetterlage.</div>
-  ${kachel('Kurzfazit ' + esc(E.name), `<ul>${E.fazit.map((f) => `<li>${esc(f).replace(/\(unbestätigt\)/g, '<span class="m-unbest">(unbestätigt)</span>')}</li>`).join('')}</ul><div class="quelle">Aus ANALYSE.md (Stand 28.11.2026). Einordnungen sind eigene Einordnung, kein Behördenwert.</div>`)}
-  ${kachel('Ereignisse ' + esc(E.name), ereig.length ? `<ul>${ereig.map((e) => `<li><b>${esc(e.titel)}</b> – ${esc(e.text)} <span class="beleg ${/unbest/.test(e.beleg) ? 'unbest' : 'norm'}">${esc(e.beleg)}</span></li>`).join('')}</ul>` : keineDaten('keine Ereignisse mit bekanntem Ort'))}
-  ${kachel('Vorsorge', `<p>BBK: Vorräte möglichst für 10 Tage, mindestens 3 Tage als Einstieg (belegt).</p><a class="knopf" href="#mehr" data-unter="vorsorge">Checkliste öffnen</a>`)}`;
+  fliesenNr = 0;
+  const ind = indikatoren(); const G = gesamtAmpel(ind); const gesamt = G.stufe; const I = (k) => ind.find((x) => x.key === k) || { stufe: 'grau', text: '' };
+  const E = EBENEN[ebene];
+  const T = { gruen: 'Alles ruhig', gelb: 'Etwas auffällig', rot: 'Stark auffällig', grau: 'Daten fehlen' };
+  const held = `<div class="held">
+    <div class="ring ${gesamt}" aria-hidden="true"><i></i><i></i><b>${STUFEN[gesamt].sym}</b></div>
+    <div class="titel">${G.unvollstaendig ? 'Unvollständig' : esc(T[gesamt] || STUFEN[gesamt].text)}</div>
+    <div class="zusatz">${G.unvollstaendig ? 'Zu wenige aktuelle Daten für eine Gesamtaussage' : `${G.k} von ${G.n} Anzeigen aktuell · keine Wahrscheinlichkeit`}</div>
+    <div class="ebenen" role="group" aria-label="Gebiet">${Object.entries(EBENEN).map(([k, e]) => `<button data-ebene="${k}" aria-pressed="${k === ebene}" class="${k === ebene ? 'an' : ''}">${esc(e.name)}</button>`).join('')}</div></div>`;
+  // Frequenz
+  const r = freqRef(); const fi = I('freq');
+  const fFl = fliese({ ziel: 'netz', ikonK: 'freq', titel: 'Netzfrequenz', stufe: fi.stufe, wert: r ? zahl(r.hz, 3) : '–', einheit: 'Hz',
+    extra: r ? `<div class="mini-band"><i style="left:${Math.max(2, Math.min(98, 50 + (r.hz - 50) / 0.25 * 48))}%"></i></div>` : '',
+    unter: r ? `Δ ${zahl(Math.round((r.hz - 50) * 1000), 0)} mHz · Stand ${zeit(r.t, false)}${r.alt ? ' · veraltet' : ''}` : 'keine Referenz' });
+  // Zuhause (HA)
+  const haW = haWerte(); const da = haW.filter((w) => w.hz != null && !w.veraltet); const hz = haW[0];
+  const haStufe = ha.demo ? 'info' : ha.status !== 'ok' ? 'grau' : da.some((w) => w.anhaltend) ? 'gelb' : da.length ? 'gruen' : 'grau';
+  const hFl = fliese({ ziel: 'netz', ikonK: 'haus', titel: ha.demo ? 'Zuhause (Demo)' : 'Zuhause', stufe: haStufe,
+    wert: hz?.hz != null ? zahl(hz.hz, 2) : '–', einheit: 'Hz',
+    unter: ha.status === 'ok' || ha.demo ? `${da.length} von ${haW.length} Wechselrichtern aktuell` : 'Home Assistant nicht verbunden' });
+  // Preis
+  const s = ok('strom'); const pj = s ? preisJetzt(s.preis_verlauf, Date.now()) : null; const pi = I('preis');
+  const pFl = fliese({ ziel: 'netz', ikonK: 'preis', titel: 'Strompreis', stufe: pi.stufe, wert: pj && !pj.alt ? zahl(pj.preis, 0) : '–', einheit: '€/MWh', unter: pj && !pj.alt ? `Börse, Stunde ab ${zeit(pj.t, false)}` : 'veraltet oder fehlt' });
+  // Dunkelflaute
+  const df = dunkelErgebnis(); const di = I('dunkel');
+  const tage = df?.ok && !df.alt ? df.d.tage.slice(0, 4) : [];
+  const dFl = fliese({ ziel: 'prognose', ikonK: 'dunkel', titel: 'Dunkelflaute', stufe: di.stufe,
+    wert: tage.length ? (di.stufe === 'gruen' ? 'keine' : di.stufe === 'gelb' ? 'möglich' : 'lang') : '–',
+    extra: tage.length ? `<div class="tagpunkte">${tage.map((t) => `<span class="${t.stufe}">${esc(t.tag.slice(0, 2))}</span>`).join('')}</div>` : '',
+    unter: tage.length ? 'Wind + Sonne, nächste Tage' : esc(df?.grund || 'lädt …') });
+  // Gas
+  const rw = ok('reichweite')?.deutschland; const gi = gasIndikator();
+  const gFl = fliese({ ziel: 'gas', ikonK: 'gas', titel: 'Gasspeicher', stufe: gi.stufe, wert: rw ? zahl(rw.fuellstand_prozent, 0) : '–', einheit: '%',
+    extra: rw ? `<div class="fuell"><i style="--w:${Math.max(0, Math.min(100, rw.fuellstand_prozent))}%"></i></div>` : '', unter: rw ? 'Hintergrund, kein Stromwert' : esc(grund('reichweite')) });
+  // Ausland (Summe der Flüsse)
+  const c = ok('cbpf'); const sum = c?.laender?.find((l) => l.name === 'sum'); const cbT = c?.laender?.length ? c.laender[0].unix * 1000 : null; const cbAlt = cbT != null && istAlt(cbT, MAX_ALTER.fluesse);
+  const aFl = fliese({ ziel: 'gas', ikonK: 'ausland', titel: 'Ausland', stufe: sum ? (cbAlt ? 'grau' : 'info') : 'grau', wert: sum ? zahl(Math.abs(sum.wert_gw), 1) : '–', einheit: 'GW',
+    unter: sum ? `${sum.wert_gw >= 0 ? 'Import' : 'Export'} (Richtung unbestätigt)${cbAlt ? ' · veraltet' : ''}` : 'keine Flussdaten' });
+  // Weltraumwetter, Unwetter
+  const kp = ok('kp'); const ka = kp ? kpAuswertung(kp.reihe, kp.jetzt) : null; const ki = I('kp');
+  const kFl = fliese({ ziel: 'gas', ikonK: 'kp', titel: 'Sonnensturm', stufe: ki.stufe, wert: ka ? zahl(ka.kp, 1) : '–', einheit: 'Kp', unter: ka ? (ka.kp < 5 ? 'ruhig' : ka.kp < 7 ? 'leichter Sturm' : 'starker Sturm') : 'keine Daten' });
+  const dwd = ok('dwd'); const wa = dwd ? dwdAuswertung(warnungenFuer(dwd, ebene), dwd.zeit) : null; const wi = I('dwd');
+  const wFl = fliese({ ziel: 'gas', ikonK: 'dwd', titel: 'Unwetter', stufe: wi.stufe, wert: wa ? String(wa.gelten.length) : '–', einheit: wa ? (wa.gelten.length === 1 ? 'Warnung' : 'Warnungen') : '', unter: wa ? (wa.angekuendigt.length ? `${wa.angekuendigt.length} angekündigt` : `DWD · ${esc(E.name)}`) : 'keine Daten' });
+  // Vorsorge
+  let st = {}; try { st = JSON.parse(localStorage.getItem('blackout.check') || '{}'); } catch { }
+  const fertig = CHECKLISTE.filter((x) => st[x.id]).length; const anteil = fertig / CHECKLISTE.length;
+  const vFl = fliese({ ziel: 'mehr', unterZiel: 'vorsorge', ikonK: 'vorsorge', titel: 'Vorsorge', stufe: anteil >= 1 ? 'gruen' : 'info', breit: true, wert: `${fertig}<small>/${CHECKLISTE.length}</small>`, extra: `<div class="fuell blau"><i style="--w:${Math.round(anteil * 100)}%"></i></div>`, unter: 'Checkliste BBK' });
+  return `${held}<div class="fliesen">${fFl}${hFl}${pFl}${dFl}${gFl}${aFl}${kFl}${wFl}${vFl}</div>
+  <details class="warum-box"${warumOffen ? ' open' : ''}><summary>Warum diese Ampel?</summary><ul class="warum">${[...ind].sort((a, b) => (!!a.nurInfo - !!b.nurInfo) || STUFEN[b.stufe].rang - STUFEN[a.stufe].rang).map((x) => `<li>${badge(x.stufe, x.badgeText)}<div><b>${esc(x.name)}</b><br><small>${esc(x.text)}</small></div></li>`).join('')}</ul>
+  <p class="klein">Gesamtampel = höchste Stufe der aktuellen Anzeigen; graue zählen nicht, Gas höchstens Gelb. Auch Rot heißt nicht, dass ein Ausfall bevorsteht. <a href="#mehr" data-unter="schwellen">Schwellen ansehen</a></p></details>
+  <p class="fuss">Anschläge sind nicht vorhersagbar – die Ampel zeigt nur Netz-, Markt- und Wetterlage.</p>`;
+}
+
+function seiteRegion() {
+  const E = EBENEN[ebene]; const ereig = EREIGNISSE.filter(sichtbar);
+  return kachel('Kurzfazit ' + esc(E.name), `<ul>${E.fazit.map((f) => `<li>${esc(f).replace(/\(unbestätigt\)/g, '<span class="m-unbest">(unbestätigt)</span>')}</li>`).join('')}</ul><div class="quelle">Aus ANALYSE.md (Stand 28.11.2026). Einordnungen sind eigene Einordnung, kein Behördenwert.</div>`)
+    + kachel('Ereignisse ' + esc(E.name), ereig.length ? `<ul>${ereig.map((e) => `<li><b>${esc(e.titel)}</b> – ${esc(e.text)} <span class="beleg ${/unbest/.test(e.beleg) ? 'unbest' : 'norm'}">${esc(e.beleg)}</span></li>`).join('')}</ul>` : keineDaten('keine Ereignisse mit bekanntem Ort'))
+    + `<a class="knopf haupt" href="#karte">Karte öffnen</a>`;
 }
 
 function frequenzBand(r, haW) {
@@ -343,7 +411,7 @@ function karteZeichnen() {
 /* ---------------- Mehr ---------------- */
 let unter = 'vorsorge';
 function seiteMehr() {
-  const knoepfe = [['vorsorge', 'Vorsorge'], ['schwellen', 'Schwellen'], ['analyse', 'Analyse & Quellen'], ['quellen', 'Datenquellen'], ['ha', 'Home Assistant'], ['logbuch', 'Logbuch']];
+  const knoepfe = [['vorsorge', 'Vorsorge'], ['region', 'Region & Karte'], ['schwellen', 'Schwellen'], ['analyse', 'Analyse & Quellen'], ['quellen', 'Datenquellen'], ['ha', 'Home Assistant'], ['logbuch', 'Logbuch']];
   let inhalt = '';
   if (unter === 'vorsorge') {
     let st = {}; try { st = JSON.parse(localStorage.getItem('blackout.check') || '{}'); } catch { }
@@ -354,6 +422,8 @@ function seiteMehr() {
       <p><b>${fertig} von ${CHECKLISTE.length}</b> erledigt</p>
       ${CHECKLISTE.map((c) => `<label class="check ${st[c.id] ? 'fertig' : ''}"><input type="checkbox" data-check="${c.id}" ${st[c.id] ? 'checked' : ''}><span><span class="ct">${esc(c.text)}</span> <span class="beleg ${c.beleg === 'belegt' ? 'norm' : 'unbest'}">${esc(c.beleg)}</span>${c.menge ? `<br><small>${esc(c.menge(p))}</small>` : ''}${c.hinweis ? `<br><small>${esc(c.hinweis)}</small>` : ''}</span></label>`).join('')}
       <p class="klein">Bei langem, großflächigem Ausfall: Anlaufstellen („Leuchttürme“) aufsuchen. Standorte in Oberhavel noch nicht veröffentlicht.</p>`);
+  } else if (unter === 'region') {
+    inhalt = seiteRegion();
   } else if (unter === 'schwellen') {
     inhalt = `<div class="hinweis">Die App zeigt keine Wahrscheinlichkeiten. Jede Ampel beruht auf einer offenen Schwelle. Belegstand: ${belegMarke('norm')} ${belegMarke('eigen')} ${belegMarke('unbest')}</div>` + SCHWELLEN.map((s) => kachel(esc(s.titel), `<p><b>${esc(s.stufen)}</b></p><p class="klein">${esc(s.text)}</p>`, belegMarke(s.beleg))).join('') + kachel('Gesamtampel', '<p>Höchste Stufe der aktuellen Einzelanzeigen (Frequenz, Preis, Dunkelflaute, Gas, Weltraumwetter, DWD). Anzeigen ohne Daten oder mit veralteten Daten (grau) zählen nicht. Haben weniger als die Hälfte aktuelle Daten, zeigt die Gesamtampel „unvollständig“. Gas zählt höchstens als Gelb (kein direkter Stromwert). Künftige DWD-Warnungen zählen erst, wenn sie gelten. Höchstalter: Frequenz-Referenz 90 min (Abgleich 15 min), Preis 2 h, DWD 1 h, Kp 6 h, Gas 3 Tage, Wettervorhersage 36 h, Flüsse 3 h (nur Anzeige). Auch Rot heißt nicht, dass ein Ausfall bevorsteht. Anschläge sind nicht vorhersagbar.</p>', belegMarke('eigen'));
   } else if (unter === 'analyse') {
@@ -386,6 +456,7 @@ function zeichnen() {
   const hs = $('#ha-status'); hs.className = 'ha-status ' + ha.status; hs.querySelector('span').textContent = ha.demo ? 'Demo' : 'HA'; hs.title = 'Home Assistant: ' + ha.text;
   $('#demo-band').hidden = !ha.demo;
   const fr = freqRef(); document.body.dataset.netz = fr && !fr.alt ? fr.stufe : 'grau'; // nur Optik: Kopfwelle
+  document.body.dataset.seite = seite;
   const istNeu = seite !== zuletztSeite; zuletztSeite = seite;
   if (seite === 'karte') return karteZeichnen();
   const el = $('#s-' + seite);
@@ -393,7 +464,7 @@ function zeichnen() {
   // Eingaben nicht beim Tippen zerstören
   if (el.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const y = scrollY;
-  el.innerHTML = sicher(seite, SEITEN[seite]);
+  el.innerHTML = (seite !== 'lage' ? '<a class="zurueck" href="#lage">‹ Übersicht</a>' : '') + sicher(seite, SEITEN[seite]);
   if (seite === 'mehr' && unter === 'ha') formular($('#ha-form'), planeZeichnen);
   scrollTo(0, y);
 }

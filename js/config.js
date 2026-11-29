@@ -1,10 +1,11 @@
 /* Blackout-Kieker · Konfiguration: Version, Adressen, Schwellen (mit Belegstand), Orte, Ereignisse.
  * Belegstand: 'norm' = Norm/Quelle belegt · 'eigen' = eigene Schwelle · 'unbest' = unbestätigt */
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 /* App-eigener Präfix für den Gerätespeicher (Prüfung #20) */
 export const SPEICHER = 'blackout-kieker.';
 
 export const AENDERUNGEN = [
+  { v: '0.4.0', datum: '29.11.2026', text: 'Neues, einfacheres Design: blauer Himmel, Startseite mit den wichtigsten Kacheln auf einen Blick (Gesamtampel, Frequenz, Zuhause, Preis, Dunkelflaute, Gas, Ausland, Weltraumwetter, Unwetter, Vorsorge). Details eine Ebene tiefer (Kachel antippen). Kurzfazit, Ereignisse und Karte unter Mehr → Region. Leiste mit 5 Bereichen.' },
   { v: '0.3.0', datum: '28.11.2026', text: 'Prüfbefunde umgesetzt: Altersprüfung für alle Indikatoren, Gesamtampel „unvollständig“, DWD nur gültige Warnungen (künftige als „angekündigt“), Gas als eigene Ampel (treibt Gesamt höchstens bis Gelb, Texte und Vorgaben korrigiert), Frequenz-Ampel nur bei anhaltender Abweichung (Spitzen getrennt), Abgleich nur mit Referenz < 15 min, EASun-Median über 60 s, „veraltet“ nach last_updated, Dunkelflaute-Last auf Ist-Last skaliert, Flüsse mit Alter, CSP, eigener Speicher-Präfix, Hinweis Nicht-Admin-Benutzer, iPhone-Anmeldung mit Token-Notweg.' },
   { v: '0.2.0', datum: '28.11.2026', text: 'Design an Maggie-App angepasst; Karte und Frequenzskala korrigiert; Animationen.' },
   { v: '0.1.0', datum: '28.11.2026', text: 'Erste Fassung: Lage-Ampel, Netzfrequenz (Energy-Charts + Home Assistant), Versorgung, Dunkelflaute 7 Tage, Risiko-Uhr (SMARD), Gas ↔ Strom, Ausland, Weltraumwetter, DWD-Warnungen, Karte, Vorsorge-Checkliste, Analyse & Quellen, Logbuch, Demo-Modus (?demo).' },

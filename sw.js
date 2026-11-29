@@ -1,7 +1,7 @@
 /* Blackout-Kieker · Service Worker: App-Hülle aus dem Cache, Daten network-first (Fallback Cache).
  * v0.3.0 (Prüfung #30): eigene Frist 8 s für Daten, Offline-Antworten mit Kennzeichen x-blackout-cache,
  * Daten-Cache bei activate auf 14 Tage begrenzt. */
-const CACHE = 'blackout-kieker-v0.3.0';
+const CACHE = 'blackout-kieker-v0.4.0';
 const HUELLE = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'js/app.js', 'js/config.js', 'js/util.js', 'js/logik.js', 'js/ha.js', 'js/daten.js', 'js/md.js',
   'content/ANALYSE.md', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/leaflet-1.9.4/leaflet.js', 'vendor/leaflet-1.9.4/leaflet.css', 'vendor/leaflet-1.9.4/images/marker-icon.png', 'vendor/leaflet-1.9.4/images/marker-icon-2x.png', 'vendor/leaflet-1.9.4/images/marker-shadow.png', 'vendor/leaflet-1.9.4/images/layers.png', 'vendor/leaflet-1.9.4/images/layers-2x.png'];

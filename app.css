@@ -267,3 +267,79 @@ details { margin: 8px 0; } summary { cursor: pointer; color: var(--blau); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* =========================================================================
+   v0.4.0 · Einfacher: blauer Himmel, Kacheln auf einen Blick (Maggie-Stil)
+   ========================================================================= */
+:root { --himmel1: #0d2350; --himmel2: #1a4a8c; --himmel3: #2f73bf; --karte: rgba(255,255,255,.10); --glasrand: rgba(255,255,255,.18); --flaeche: #0f2147; }
+html, body { background: var(--himmel1); }
+body::before { background: linear-gradient(170deg, var(--himmel1) 0%, var(--himmel2) 52%, var(--himmel3) 100%); }
+/* zwei weiche Lichtwolken treiben langsam (nur transform/opacity) */
+body::after { content: ''; position: fixed; inset: -20%; z-index: -1; pointer-events: none; opacity: .55;
+  background: radial-gradient(35% 28% at 25% 30%, rgba(120,190,255,.35), transparent 70%), radial-gradient(30% 25% at 78% 70%, rgba(150,130,255,.25), transparent 70%);
+  animation: wolken 38s ease-in-out infinite alternate; will-change: transform; }
+@keyframes wolken { to { transform: translate3d(6%, -4%, 0) scale(1.08); } }
+.kopf { background: rgba(10,23,54,.55); border-bottom-color: #ffffff18; }
+
+/* Held: große Gesamtampel */
+.held { text-align: center; padding: 10px 0 4px; }
+.held .ring { position: relative; width: 112px; height: 112px; margin: 2px auto 10px; display: grid; place-items: center; --glow: #8a9bb8; }
+.held .ring.gruen { --glow: var(--gruen); } .held .ring.gelb { --glow: var(--gelb); } .held .ring.rot { --glow: var(--rot); }
+.held .ring b { position: relative; z-index: 2; width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; color: #0b1430; background: var(--glow); box-shadow: 0 0 40px -6px var(--glow), inset 0 3px 0 #ffffff66; }
+.held .ring i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--glow); opacity: 0; animation: welleRing 3.6s cubic-bezier(.2,.6,.3,1) infinite; }
+.held .ring i + i { animation-delay: 1.8s; }
+.held .ring.rot i { animation-duration: 1.8s; } .held .ring.rot i + i { animation-delay: .9s; }
+.held .ring.grau i { display: none; }
+@keyframes welleRing { 0% { opacity: .7; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.35); } }
+.held .titel { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+.held .zusatz { font-size: 14px; color: #ffffffc0; margin-top: 2px; }
+.held .ebenen { max-width: 420px; margin: 16px auto 4px; background: #ffffff14; border-color: #ffffff1f; }
+.seite.neu .held .ring b { animation: ploppen .9s .1s var(--feder) both; }
+.seite.neu .held .titel, .seite.neu .held .zusatz { animation: auftauchen .7s .2s var(--weich) both; }
+
+/* Kacheln */
+.fliesen { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin: 14px 0; }
+@media (min-width: 760px) { .fliesen { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1080px) { .fliesen { grid-template-columns: repeat(4, 1fr); } }
+.fliese { position: relative; overflow: hidden; isolation: isolate; display: block; color: var(--text); text-decoration: none; padding: 14px 16px 13px; border-radius: 22px;
+  background: var(--karte); border: 1px solid var(--glasrand); box-shadow: inset 0 1px 0 #ffffff1f, 0 8px 24px -12px #0008; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  transition: transform .25s var(--feder), background .3s; --glow: #8a9bb8; }
+.fliese:active { transform: scale(.95); }
+@media (hover: hover) { .fliese:hover { background: rgba(255,255,255,.15); transform: translateY(-2px); } }
+.fliese.gruen { --glow: var(--gruen); } .fliese.gelb { --glow: var(--gelb); } .fliese.rot { --glow: var(--rot); } .fliese.info { --glow: var(--blau); }
+.fliese::before { content: ''; position: absolute; z-index: -1; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, var(--glow), transparent 68%); opacity: .22; }
+.fliese.gelb::before, .fliese.rot::before { animation: gluehen 3.2s ease-in-out infinite; } .fliese.rot::before { animation-duration: 1.6s; }
+.fliese .lbl { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: #ffffffc0; margin-bottom: 6px; }
+.fliese .lbl svg { width: 15px; height: 15px; flex: none; }
+.fliese .punkt { margin-left: auto; width: 9px; height: 9px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 10px var(--glow); flex: none; }
+.fliese.grau .punkt { box-shadow: none; opacity: .6; }
+.fliese .wert { background: none; border: 0; padding: 0; border-radius: 0; font-size: 32px; font-weight: 300; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fliese .wert small { font-size: 14px; opacity: .7; margin-left: 4px; font-weight: 400; }
+.fliese .unter { font-size: 12px; color: #ffffffa8; margin-top: 6px; line-height: 1.3; }
+.fliese .pfeil { position: absolute; right: 10px; bottom: 12px; width: 13px; height: 13px; opacity: .4; }
+.mini-band { position: relative; height: 6px; margin-top: 9px; border-radius: 3px; background: linear-gradient(90deg, var(--rot) 0 10%, var(--gelb) 10% 30%, var(--gruen) 30% 70%, var(--gelb) 70% 90%, var(--rot) 90%); opacity: .8; }
+.mini-band i { position: absolute; top: -4px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px #fff; }
+.seite.neu .mini-band i { animation: marker .9s .5s var(--feder) both; }
+.fuell { height: 6px; margin-top: 9px; border-radius: 3px; background: #ffffff1a; overflow: hidden; }
+.fuell i { display: block; height: 100%; width: var(--w); border-radius: 3px; background: linear-gradient(90deg, #ffffff55, var(--glow)); transform-origin: left; }
+.fuell.blau i { background: linear-gradient(90deg, #2f6fd1, var(--blau)); }
+.seite.neu .fuell i { animation: fuellen 1.2s .4s var(--weich) both; }
+@keyframes fuellen { from { transform: scaleX(0); } }
+.tagpunkte { display: flex; gap: 5px; margin-top: 8px; }
+.tagpunkte span { flex: 1; text-align: center; font-size: 10.5px; font-weight: 600; border-radius: 8px; padding: 2px 0; background: #ffffff14; color: #ffffffc0; }
+.tagpunkte .gruen { background: rgba(61,220,132,.25); color: var(--gruen); } .tagpunkte .gelb { background: rgba(255,197,66,.25); color: var(--gelb); } .tagpunkte .rot { background: rgba(255,90,90,.28); color: var(--rot); }
+/* gestaffeltes Auftauchen (Index je Kachel in --i) */
+.seite.neu .fliesen > .fliese { animation: auftauchen .65s var(--weich) both; animation-delay: calc(var(--i, 0) * 45ms + 180ms); }
+
+.warum-box { background: var(--karte); border: 1px solid var(--glasrand); border-radius: 22px; padding: 12px 16px; margin: 4px 0 12px; }
+.warum-box summary { color: #fff; font-weight: 600; font-size: 15px; list-style: none; display: flex; justify-content: space-between; }
+.warum-box summary::after { content: '›'; transition: transform .3s var(--feder); font-size: 20px; line-height: 1; }
+.warum-box[open] summary::after { transform: rotate(90deg); }
+.warum-box summary::-webkit-details-marker { display: none; }
+.fuss { text-align: center; font-size: 12.5px; color: #ffffffa0; margin: 8px 10px 0; }
+.zurueck { display: inline-flex; align-items: center; margin: 12px 0 -6px; font-size: 16px; color: #9fd2ff; text-decoration: none; padding: 4px 0; }
+.zurueck:active { opacity: .6; }
+/* Detailseiten: Kacheln heller auf Blau */
+.werte .wert, .tag { background: #0a173666; }
+.fband .ml { background: var(--flaeche); }
+.fliese.breit { grid-column: 1 / -1; } @media (min-width: 760px) { .fliese.breit { grid-column: auto; } }
